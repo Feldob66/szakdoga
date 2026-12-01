@@ -1,26 +1,30 @@
 using UnityEngine;
 
+/// <summary>
+/// Pulls balls inside the hole's trigger toward its centre until someone has won.
+/// </summary>
 public class VortexHole : MonoBehaviour
 {
-    [SerializeField] private float vortexForce = 10f;  // Force magnitude pulling players toward the center
-    public bool HasSomeoneWon { get; set; }  // Tracks if game winner state reached, to disable vortex effect
+    [SerializeField] private float vortexForce = 10f;
+    public bool HasSomeoneWon { get; set; }
 
+    /// <summary>
+    /// Clears the win flag.
+    /// </summary>
     private void Start()
     {
-        // Initialize winner flag to false at start
         HasSomeoneWon = false;
     }
 
+    /// <summary>
+    /// Pulls a player's ball toward the centre each physics step.
+    /// </summary>
+    /// <param name="other">The collider inside the trigger.</param>
     private void OnTriggerStay(Collider other)
     {
-        // Check if object inside trigger is a Player and no winner declared yet
-        if (other.CompareTag("Player") && !HasSomeoneWon)
-        {
-            // Calculate direction vector from player to vortex center
-            Vector3 directionToCenter = (transform.position - other.transform.position).normalized;
+        if (!other.CompareTag("Player") || HasSomeoneWon) return;
 
-            // Apply force pulling player toward the center of the vortex
-            other.attachedRigidbody.AddForce(directionToCenter * vortexForce);
-        }
+        Vector3 directionToCenter = (transform.position - other.transform.position).normalized;
+        other.attachedRigidbody.AddForce(directionToCenter * vortexForce);
     }
 }

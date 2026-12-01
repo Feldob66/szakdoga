@@ -1,40 +1,44 @@
 using UnityEngine;
 
+/// <summary>
+/// Follows a player's ball and orbits around it while the right mouse button is held in this camera's half of the screen.
+/// </summary>
 public class CameraController : MonoBehaviour
 {
-    public GameObject player;           // Player to follow and orbit around
-    private Vector3 offset;             // Offset from player to camera position
-    private float rotationY = 0f;       // Yaw rotation angle (horizontal)
-    private float rotationX = 0f;       // Pitch rotation angle (vertical)
-    public float sensitivity = 5f;      // Mouse sensitivity for rotation
-    private Camera cam;                 // Reference to this camera component
-    private bool isDragging = false;    // Is right mouse button currently dragging?
-    private bool dragStartedInViewport = false; // Did drag start inside this camera's viewport?
+    public GameObject player;
+    public float sensitivity = 5f;
 
-    void Start()
+    private Vector3 offset;
+    private float rotationY = 0f; // pitch
+    private float rotationX = 0f; // yaw
+    private Camera cam;
+    private bool isDragging = false;
+    private bool dragStartedInViewport = false;
+
+    /// <summary>
+    /// Stores the starting offset from the ball and the starting angles.
+    /// </summary>
+    private void Start()
     {
-        // Initialize offset between camera and player position
         offset = transform.position - player.transform.position;
-
-        // Get the Camera component attached to this object
         cam = GetComponent<Camera>();
 
-        // Initialize rotation angles from current transform
         Vector3 angles = transform.eulerAngles;
-        rotationX = angles.y; // Horizontal rotation (yaw)
-        rotationY = angles.x; // Vertical rotation (pitch)
+        rotationX = angles.y;
+        rotationY = angles.x;
     }
 
-    void LateUpdate()
+    /// <summary>
+    /// Applies mouse drag rotation and keeps the camera aimed at the ball.
+    /// </summary>
+    private void LateUpdate()
     {
-        // Right mouse button down: start dragging if inside viewport
         if (Input.GetMouseButtonDown(1))
         {
             isDragging = true;
             dragStartedInViewport = IsMouseInViewport();
         }
 
-        // Right mouse button up: stop dragging
         if (Input.GetMouseButtonUp(1))
         {
             isDragging = false;
@@ -43,32 +47,21 @@ public class CameraController : MonoBehaviour
 
         if (isDragging && dragStartedInViewport)
         {
-            // Update rotation angles based on mouse movement and sensitivity
             rotationX += Input.GetAxis("Mouse X") * sensitivity;
             rotationY -= Input.GetAxis("Mouse Y") * sensitivity;
-
-            // Clamp vertical rotation to prevent flipping over
+            // Stops the camera from flipping over the top
             rotationY = Mathf.Clamp(rotationY, -80, 80);
-
-            // Calculate new rotation quaternion
-            Quaternion rot = Quaternion.Euler(rotationY, rotationX, 0);
-
-            // Apply rotation to offset and set camera position accordingly
-            transform.position = player.transform.position + rot * offset;
-
-            // Look at the player
-            transform.LookAt(player.transform.position);
         }
-        else
-        {
-            // No dragging: keep current rotation angles but update position and rotation
-            transform.position = player.transform.position + Quaternion.Euler(rotationY, rotationX, 0) * offset;
-            transform.LookAt(player.transform.position);
-        }
+
+        transform.position = player.transform.position + Quaternion.Euler(rotationY, rotationX, 0) * offset;
+        transform.LookAt(player.transform.position);
     }
 
-    // Checks if mouse position is inside the camera's split-screen viewport
-    bool IsMouseInViewport()
+    /// <summary>
+    /// Whether the mouse is inside this camera's split-screen viewport.
+    /// </summary>
+    /// <returns>True if inside.</returns>
+    private bool IsMouseInViewport()
     {
         Vector3 mousePos = Input.mousePosition;
         Rect camRect = cam.rect;
@@ -80,12 +73,14 @@ public class CameraController : MonoBehaviour
         float topEdge = (1f - camRect.y) * screenH;
         float bottomEdge = (1f - (camRect.y + camRect.height)) * screenH;
 
-        // Returns true if mouse in both horizontal and vertical bounds
         return mousePos.x >= leftEdge && mousePos.x <= rightEdge &&
                mousePos.y >= bottomEdge && mousePos.y <= topEdge;
     }
 
-    // Allows updating the camera offset externally
+    /// <summary>
+    /// Replaces the camera's offset from the ball.
+    /// </summary>
+    /// <param name="newOffset">New offset.</param>
     public void UpdateOffset(Vector3 newOffset)
     {
         offset = newOffset;

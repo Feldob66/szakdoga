@@ -1,13 +1,16 @@
 using UnityEngine;
 using TMPro;
 
+/// <summary>
+/// Fills the scoreboard with each player's shots per hole and their totals.
+/// </summary>
 public class ScoreHandler : MonoBehaviour
 {
-    // Score arrays hold scores for 9 holes each player
-    public int[] orangeScores = new int[9];
-    public int[] greenScores = new int[9];
+    public const int HOLE_COUNT = 9;
 
-    // UI Text fields to display scores per hole and total scores
+    public int[] orangeScores = new int[HOLE_COUNT];
+    public int[] greenScores = new int[HOLE_COUNT];
+
     public TMP_Text[] orangeFields;
     public TMP_Text[] greenFields;
     public TMP_Text orangeTotalField;
@@ -15,10 +18,15 @@ public class ScoreHandler : MonoBehaviour
 
     public int currentHole = 0;
 
-    // Sets score data arrays and sets which hole is active
+    /// <summary>
+    /// Copies both players' scores and sets the active hole.
+    /// </summary>
+    /// <param name="orange">Orange's shots per hole.</param>
+    /// <param name="green">Green's shots per hole.</param>
+    /// <param name="holeActive">Index of the hole being played.</param>
     public void SetScoreArrays(int[] orange, int[] green, int holeActive)
     {
-        for (int i = 0; i < 9; i++)
+        for (int i = 0; i < HOLE_COUNT; i++)
         {
             orangeScores[i] = orange[i];
             greenScores[i] = green[i];
@@ -26,10 +34,14 @@ public class ScoreHandler : MonoBehaviour
         currentHole = holeActive;
     }
 
-    // Updates score for given player and hole, then refreshes scoreboard UI
+    /// <summary>
+    /// Sets one player's shots for a hole and refreshes the board.
+    /// </summary>
+    /// <param name="playerIndex">0 for orange, 1 for green.</param>
+    /// <param name="hole">Hole index.</param>
+    /// <param name="shots">Shots taken.</param>
     public void UpdateScore(int playerIndex, int hole, int shots)
     {
-        // Debug.Log($"UpdateScore called: player {playerIndex}, hole {hole}, shots {shots}");
         if (playerIndex == 0)
             orangeScores[hole] = shots;
         else
@@ -38,54 +50,37 @@ public class ScoreHandler : MonoBehaviour
         UpdateScoreboard();
     }
 
-    // Updates the UI text elements for each hole score and total sums
+    /// <summary>
+    /// Writes every hole's score and both totals to the board.
+    /// </summary>
     public void UpdateScoreboard()
     {
-        // Debug.Log("Scoreboard update called");
-        int orangeSum = 0, greenSum = 0;
-        for (int i = 0; i < 9; i++)
+        int orangeSum = 0;
+        int greenSum = 0;
+        for (int i = 0; i < HOLE_COUNT; i++)
         {
-            // Orange player's hole scores
-            if (orangeFields != null && orangeFields.Length > i)
-            {
-                if (orangeScores[i] == 0 && i != currentHole)
-                {
-                    orangeFields[i].text = ""; // Clear if no score and not current hole
-                    // Debug.Log($"Orange {i + 1}: Empty");
-                }
-                else
-                {
-                    orangeFields[i].text = orangeScores[i].ToString();
-                    // Debug.Log($"Orange {i + 1}: {orangeScores[i]}");
-                }
-            }
-            // Green player's hole scores
-            if (greenFields != null && greenFields.Length > i)
-            {
-                if (greenScores[i] == 0 && i != currentHole)
-                {
-                    greenFields[i].text = ""; // Clear if no score and not current hole
-                    // Debug.Log($"Green {i + 1}: Empty");
-                }
-                else
-                {
-                    greenFields[i].text = greenScores[i].ToString();
-                    // Debug.Log($"Green {i + 1}: {greenScores[i]}");
-                }
-            }
+            SetHoleField(orangeFields, i, orangeScores[i]);
+            SetHoleField(greenFields, i, greenScores[i]);
             orangeSum += orangeScores[i];
             greenSum += greenScores[i];
         }
-        // Update total score UI fields if set
-        if (orangeTotalField != null)
-        {
-            orangeTotalField.text = orangeSum.ToString();
-            // Debug.Log($"Orange total: {orangeSum}");
-        }
-        if (greenTotalField != null)
-        {
-            greenTotalField.text = greenSum.ToString();
-            // Debug.Log($"Green total: {greenSum}");
-        }
+        if (orangeTotalField != null) orangeTotalField.text = orangeSum.ToString();
+        if (greenTotalField != null) greenTotalField.text = greenSum.ToString();
+    }
+
+    /// <summary>
+    /// Writes one hole's score. Holes not played yet stay empty.
+    /// </summary>
+    /// <param name="fields">The player's score fields.</param>
+    /// <param name="hole">Hole index.</param>
+    /// <param name="score">Shots on that hole.</param>
+    private void SetHoleField(TMP_Text[] fields, int hole, int score)
+    {
+        if (fields == null || fields.Length <= hole) return;
+
+        if (score == 0 && hole != currentHole)
+            fields[hole].text = "";
+        else
+            fields[hole].text = score.ToString();
     }
 }

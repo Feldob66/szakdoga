@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Builds the course from a list of tiles and inserts expansion tiles between holes.
+/// </summary>
 public class MapBuilder : MonoBehaviour
 {
     [Header("Base Map Prefabs")]
@@ -61,7 +64,9 @@ public class MapBuilder : MonoBehaviour
     [Header("Testing/Debug: Choose what to insert next!")]
     public ExpansionMode troubleTestMode = ExpansionMode.roundCornerA;
 
-    // Context menu button to quickly test InsertTileAndShiftForward() from inspector
+    /// <summary>
+    /// Inspector context menu entry that inserts the troubleTestMode tile.
+    /// </summary>
     [ContextMenu("Test Insert Tile and Shift")]
     public void TestInsertTileAndShift()
     {
@@ -73,7 +78,9 @@ public class MapBuilder : MonoBehaviour
     public ExpansionMode expandStart;
     public ExpansionMode expandEnd;
 
-    // Randomly picks expansion modes to use for start and end expansions
+    /// <summary>
+    /// Rolls random expansion tiles for the start and end slots.
+    /// </summary>
     public void PickRandomExpansionModes()
     {
         Array values = Enum.GetValues(typeof(ExpansionMode));
@@ -81,11 +88,11 @@ public class MapBuilder : MonoBehaviour
 
         expandStart = (ExpansionMode)values.GetValue(random.Next(values.Length));
         expandEnd = (ExpansionMode)values.GetValue(random.Next(values.Length));
-
-        // Debug.Log("expandStart: " + expandStart + ", expandEnd: " + expandEnd);
     }
 
-    // Enum for types of expansion tiles possible
+    /// <summary>
+    /// Tiles that can be added between holes.
+    /// </summary>
     public enum ExpansionMode
     {
         BumpDownWalls,
@@ -136,7 +143,9 @@ public class MapBuilder : MonoBehaviour
         RampLargeSide,
     }
 
-    // Enum for internal map tile representation
+    /// <summary>
+    /// Every tile the map can hold: the base tiles plus all expansions, with the same names as ExpansionMode.
+    /// </summary>
     private enum TileKind
     {
         Start,
@@ -197,17 +206,22 @@ public class MapBuilder : MonoBehaviour
     private List<TileKind> logicalMap = new List<TileKind>();
     private List<Transform> spawnedTiles = new List<Transform>();
 
-    // Returns the index of the last element in the logical map
+    /// <summary>
+    /// Index of the last tile, the end tile.
+    /// </summary>
+    /// <returns>The last index.</returns>
     public int GetEndIndex()
     {
         return logicalMap.Count - 1;
     }
 
-    void Start()
+    /// <summary>
+    /// Rolls the first expansions and builds the base course: start, straight, castle, end.
+    /// </summary>
+    private void Start()
     {
         PickRandomExpansionModes();
 
-        // Initialize the logical map with standard tiles
         logicalMap.Clear();
         logicalMap.Add(TileKind.Start);
         logicalMap.Add(TileKind.Straight);
@@ -217,145 +231,58 @@ public class MapBuilder : MonoBehaviour
         RebuildPhysicalMap();
     }
 
-    // Inserts a new tile based on the troubleTestMode and insertIndex and rebuilds the map
+    /// <summary>
+    /// Inserts the tile chosen in troubleTestMode after insertIndex and rebuilds the map.
+    /// </summary>
     public void InsertTileAndShiftForward()
     {
-        switch (troubleTestMode)
-        {
-            case ExpansionMode.roundCornerA: logicalMap.Insert(insertIndex + 1, TileKind.roundCornerA); break;
-            case ExpansionMode.BumpDownWalls: logicalMap.Insert(insertIndex + 1, TileKind.BumpDownWalls); break;
-            case ExpansionMode.SplineDefaultStraightBumpUp: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultStraightBumpUp); break;
-            case ExpansionMode.Ramp: logicalMap.Insert(insertIndex + 1, TileKind.Ramp); break;
-            case ExpansionMode.RampLarge: logicalMap.Insert(insertIndex + 1, TileKind.RampLarge); break;
-            case ExpansionMode.RampMedium: logicalMap.Insert(insertIndex + 1, TileKind.RampMedium); break;
-            case ExpansionMode.RampLow: logicalMap.Insert(insertIndex + 1, TileKind.RampLow); break;
-            case ExpansionMode.RoundLargeCorner: logicalMap.Insert(insertIndex + 1, TileKind.RoundLargeCorner); break;
-            case ExpansionMode.SplideDefaultCornerLarge: logicalMap.Insert(insertIndex + 1, TileKind.SplideDefaultCornerLarge); break;
-            case ExpansionMode.SplineDefaultCornerLargeRamp: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultCornerLargeRamp); break;
-            case ExpansionMode.SplineDefaultCornerSmall: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultCornerSmall); break;
-            case ExpansionMode.SplineDefaultCornerSmallRamp: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultCornerSmallRamp); break;
-            case ExpansionMode.SplineDefaultStraightHillCompleteHalf: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultStraightHillCompleteHalf); break;
-            case ExpansionMode.SplineDefaultStraightHillComplete: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultStraightHillComplete); break;
-            case ExpansionMode.SplineDefaultCurve: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultCurve); break;
-            case ExpansionMode.BumpWalls: logicalMap.Insert(insertIndex + 1, TileKind.BumpWalls); break;
-            case ExpansionMode.NarrowSquare: logicalMap.Insert(insertIndex + 1, TileKind.NarrowSquare); break;
-            case ExpansionMode.Crest: logicalMap.Insert(insertIndex + 1, TileKind.Crest); break;
-            case ExpansionMode.HillRound: logicalMap.Insert(insertIndex + 1, TileKind.HillRound); break;
-            case ExpansionMode.HillSquare: logicalMap.Insert(insertIndex + 1, TileKind.HillSquare); break;
-            case ExpansionMode.NarrowBlock: logicalMap.Insert(insertIndex + 1, TileKind.NarrowBlock); break;
-            case ExpansionMode.Gap: logicalMap.Insert(insertIndex + 1, TileKind.Gap); break;
-            case ExpansionMode.NarrowRound: logicalMap.Insert(insertIndex + 1, TileKind.NarrowRound); break;
-            case ExpansionMode.ObstacleBlock: logicalMap.Insert(insertIndex + 1, TileKind.ObstacleBlock); break;
-            case ExpansionMode.RampSharp: logicalMap.Insert(insertIndex + 1, TileKind.RampSharp); break;
-            case ExpansionMode.RampSquare: logicalMap.Insert(insertIndex + 1, TileKind.RampSquare); break;
-            case ExpansionMode.Side: logicalMap.Insert(insertIndex + 1, TileKind.Side); break;
-            case ExpansionMode.Split: logicalMap.Insert(insertIndex + 1, TileKind.Split); break;
-            case ExpansionMode.SplitStart: logicalMap.Insert(insertIndex + 1, TileKind.SplitStart); break;
-            case ExpansionMode.SplitWallsToOpen: logicalMap.Insert(insertIndex + 1, TileKind.SplitWallsToOpen); break;
-            case ExpansionMode.TunnelDouble: logicalMap.Insert(insertIndex + 1, TileKind.TunnelDouble); break;
-            case ExpansionMode.TunnelNarrow: logicalMap.Insert(insertIndex + 1, TileKind.TunnelNarrow); break;
-            case ExpansionMode.TunnelWide: logicalMap.Insert(insertIndex + 1, TileKind.TunnelWide); break;
-            case ExpansionMode.WallLeft: logicalMap.Insert(insertIndex + 1, TileKind.WallLeft); break;
-            case ExpansionMode.WallRight: logicalMap.Insert(insertIndex + 1, TileKind.WallRight); break;
-            case ExpansionMode.WallsToOpen: logicalMap.Insert(insertIndex + 1, TileKind.WallsToOpen); break;
-            case ExpansionMode.Windmill: logicalMap.Insert(insertIndex + 1, TileKind.Windmill); break;
-            case ExpansionMode.SquareCornerA: logicalMap.Insert(insertIndex + 1, TileKind.SquareCornerA); break;
-            case ExpansionMode.SkewCorner: logicalMap.Insert(insertIndex + 1, TileKind.SkewCorner); break;
-            case ExpansionMode.RoundCornerB: logicalMap.Insert(insertIndex + 1, TileKind.RoundCornerB); break;
-            case ExpansionMode.SplineDefaultStraightBumpDown: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultStraightBumpDown); break;
-            case ExpansionMode.SplineDefaultStraight: logicalMap.Insert(insertIndex + 1, TileKind.SplineDefaultStraight); break;
-            case ExpansionMode.RampSide: logicalMap.Insert(insertIndex + 1, TileKind.RampSide); break;
-            case ExpansionMode.RampHigh: logicalMap.Insert(insertIndex + 1, TileKind.RampHigh); break;
-            case ExpansionMode.SkewLargeCorner: logicalMap.Insert(insertIndex + 1, TileKind.SkewLargeCorner); break;
-            case ExpansionMode.RampLargeSide: logicalMap.Insert(insertIndex + 1, TileKind.RampLargeSide); break;
-        }
-
-        // Rebuild the visible map after insertion change
+        logicalMap.Insert(insertIndex + 1, ToTileKind(troubleTestMode));
         RebuildPhysicalMap();
     }
 
-    // Rebuilds the physical map by destroying and respawning all tiles based on logical map states
-    void RebuildPhysicalMap()
+    /// <summary>
+    /// The prefab used for an expansion tile, for previews.
+    /// </summary>
+    /// <param name="mode">The expansion tile.</param>
+    /// <returns>The prefab, or null if none is assigned.</returns>
+    public GameObject GetPrefab(ExpansionMode mode)
     {
-        // Destroy existing spawned tiles first
+        return GetPrefab(ToTileKind(mode));
+    }
+
+    /// <summary>
+    /// Maps an expansion choice to its tile kind. Both enums share the same names.
+    /// </summary>
+    /// <param name="mode">The expansion tile.</param>
+    /// <returns>The matching tile kind.</returns>
+    private static TileKind ToTileKind(ExpansionMode mode)
+    {
+        return (TileKind)Enum.Parse(typeof(TileKind), mode.ToString());
+    }
+
+    /// <summary>
+    /// Destroys the spawned tiles and places them again from the tile list, tracking position, turn and height.
+    /// </summary>
+    private void RebuildPhysicalMap()
+    {
         foreach (var t in spawnedTiles)
             if (t) Destroy(t.gameObject);
         spawnedTiles.Clear();
 
-        // Initial position and rotation for tile placement
         Vector3 pos = new Vector3(0f, -1f, 0f);
         float rot = 0f;
         float tileLength = 10f;
         float elevationOffset = 0f;
         float splideCornerLargeZOffset = 0f;
 
-        // Iterate through logical map and instantiate corresponding prefabs at calculated positions
         for (int i = 0; i < logicalMap.Count; ++i)
         {
-            GameObject prefab = null;
-            float thisRot = rot;
+            // The start tile faces the other way
+            float thisRot = i == 0 ? 180f : rot;
 
-            // Special rotation for the first tile
-            if (i == 0) thisRot = 180f;
+            GameObject prefab = GetPrefab(logicalMap[i]);
+            if (!prefab) continue;
 
-            // Assign prefab based on tile type
-            switch (logicalMap[i])
-            {
-                case TileKind.Start: prefab = startFab; break;
-                case TileKind.Straight: prefab = straightFab; break;
-                case TileKind.Castle: prefab = castleFab; break;
-                case TileKind.End: prefab = endFab; break;
-                case TileKind.roundCornerA: prefab = roundCornerAFab; break;
-                case TileKind.BumpDownWalls: prefab = bumpDownWallsFab; break;
-                case TileKind.SplineDefaultStraightBumpUp: prefab = splineDefaultStraightBumpUpFab; break;
-                case TileKind.Ramp: prefab = rampFab; break;
-                case TileKind.RampLarge: prefab = rampLargeFab; break;
-                case TileKind.RampMedium: prefab = rampMediumFab; break;
-                case TileKind.RampLow: prefab = rampLowFab; break;
-                case TileKind.RoundLargeCorner: prefab = roundLargeCornerFab; break;
-                case TileKind.SplideDefaultCornerLarge: prefab = splideDefaultCornerLargeFab; break;
-                case TileKind.SplineDefaultCornerLargeRamp: prefab = splineDefaultCornerLargeRampFab; break;
-                case TileKind.SplineDefaultCornerSmall: prefab = splineDefaultCornerSmallFab; break;
-                case TileKind.SplineDefaultCornerSmallRamp: prefab = splineDefaultCornerSmallRampFab; break;
-                case TileKind.SplineDefaultStraightHillCompleteHalf: prefab = splineDefaultStraightHillCompleteHalfFab; break;
-                case TileKind.SplineDefaultStraightHillComplete: prefab = splineDefaultStraightHillCompleteFab; break;
-                case TileKind.SplineDefaultCurve: prefab = splineDefaultCurveFab; break;
-                case TileKind.BumpWalls: prefab = bumpWallsFab; break;
-                case TileKind.NarrowSquare: prefab = narrowSquareFab; break;
-                case TileKind.Crest: prefab = crestFab; break;
-                case TileKind.HillRound: prefab = hillRoundFab; break;
-                case TileKind.HillSquare: prefab = hillSquareFab; break;
-                case TileKind.NarrowBlock: prefab = narrowBlockFab; break;
-                case TileKind.Gap: prefab = gapFab; break;
-                case TileKind.NarrowRound: prefab = narrowRoundFab; break;
-                case TileKind.ObstacleBlock: prefab = obstacleBlockFab; break;
-                case TileKind.RampSharp: prefab = rampSharpFab; break;
-                case TileKind.RampSquare: prefab = rampSquareFab; break;
-                case TileKind.Side: prefab = sideFab; break;
-                case TileKind.Split: prefab = splitFab; break;
-                case TileKind.SplitStart: prefab = splitStartFab; break;
-                case TileKind.SplitWallsToOpen: prefab = splitWallsToOpenFab; break;
-                case TileKind.TunnelDouble: prefab = tunnelDoubleFab; break;
-                case TileKind.TunnelNarrow: prefab = tunnelNarrowFab; break;
-                case TileKind.TunnelWide: prefab = tunnelWideFab; break;
-                case TileKind.WallLeft: prefab = wallLeftFab; break;
-                case TileKind.WallRight: prefab = wallRightFab; break;
-                case TileKind.WallsToOpen: prefab = wallsToOpenFab; break;
-                case TileKind.Windmill: prefab = windmillFab; break;
-                case TileKind.SquareCornerA: prefab = squareCornerAFab; break;
-                case TileKind.SkewCorner: prefab = skewCornerFab; break;
-                case TileKind.RoundCornerB: prefab = roundCornerBFab; break;
-                case TileKind.SplineDefaultStraightBumpDown: prefab = splineDefaultStraightBumpDownFab; break;
-                case TileKind.SplineDefaultStraight: prefab = splineDefaultStraightFab; break;
-                case TileKind.RampSide: prefab = rampSideFab; break;
-                case TileKind.RampHigh: prefab = rampHighFab; break;
-                case TileKind.SkewLargeCorner: prefab = skewLargeCornerFab; break;
-                case TileKind.RampLargeSide: prefab = rampLargeSideFab; break;
-            }
-
-            if (!prefab) continue;  // Skip if no prefab assigned
-
-            // Handle special cases for positioning and elevation
             if (logicalMap[i] == TileKind.SplineDefaultStraightBumpUp
                 || logicalMap[i] == TileKind.SplineDefaultStraightBumpDown
                 || logicalMap[i] == TileKind.SplineDefaultStraight)
@@ -521,5 +448,68 @@ public class MapBuilder : MonoBehaviour
                 pos += moveDir * tileLength;
             }
         }
+    }
+
+    /// <summary>
+    /// The prefab assigned for a tile kind.
+    /// </summary>
+    /// <param name="kind">The tile kind.</param>
+    /// <returns>The prefab, or null if none is assigned.</returns>
+    private GameObject GetPrefab(TileKind kind)
+    {
+        switch (kind)
+        {
+            case TileKind.Start: return startFab;
+            case TileKind.Straight: return straightFab;
+            case TileKind.Castle: return castleFab;
+            case TileKind.End: return endFab;
+            case TileKind.roundCornerA: return roundCornerAFab;
+            case TileKind.BumpDownWalls: return bumpDownWallsFab;
+            case TileKind.SplineDefaultStraightBumpUp: return splineDefaultStraightBumpUpFab;
+            case TileKind.Ramp: return rampFab;
+            case TileKind.RampLarge: return rampLargeFab;
+            case TileKind.RampMedium: return rampMediumFab;
+            case TileKind.RampLow: return rampLowFab;
+            case TileKind.RoundLargeCorner: return roundLargeCornerFab;
+            case TileKind.SplideDefaultCornerLarge: return splideDefaultCornerLargeFab;
+            case TileKind.SplineDefaultCornerLargeRamp: return splineDefaultCornerLargeRampFab;
+            case TileKind.SplineDefaultCornerSmall: return splineDefaultCornerSmallFab;
+            case TileKind.SplineDefaultCornerSmallRamp: return splineDefaultCornerSmallRampFab;
+            case TileKind.SplineDefaultStraightHillCompleteHalf: return splineDefaultStraightHillCompleteHalfFab;
+            case TileKind.SplineDefaultStraightHillComplete: return splineDefaultStraightHillCompleteFab;
+            case TileKind.SplineDefaultCurve: return splineDefaultCurveFab;
+            case TileKind.BumpWalls: return bumpWallsFab;
+            case TileKind.NarrowSquare: return narrowSquareFab;
+            case TileKind.Crest: return crestFab;
+            case TileKind.HillRound: return hillRoundFab;
+            case TileKind.HillSquare: return hillSquareFab;
+            case TileKind.NarrowBlock: return narrowBlockFab;
+            case TileKind.Gap: return gapFab;
+            case TileKind.NarrowRound: return narrowRoundFab;
+            case TileKind.ObstacleBlock: return obstacleBlockFab;
+            case TileKind.RampSharp: return rampSharpFab;
+            case TileKind.RampSquare: return rampSquareFab;
+            case TileKind.Side: return sideFab;
+            case TileKind.Split: return splitFab;
+            case TileKind.SplitStart: return splitStartFab;
+            case TileKind.SplitWallsToOpen: return splitWallsToOpenFab;
+            case TileKind.TunnelDouble: return tunnelDoubleFab;
+            case TileKind.TunnelNarrow: return tunnelNarrowFab;
+            case TileKind.TunnelWide: return tunnelWideFab;
+            case TileKind.WallLeft: return wallLeftFab;
+            case TileKind.WallRight: return wallRightFab;
+            case TileKind.WallsToOpen: return wallsToOpenFab;
+            case TileKind.Windmill: return windmillFab;
+            case TileKind.SquareCornerA: return squareCornerAFab;
+            case TileKind.SkewCorner: return skewCornerFab;
+            case TileKind.RoundCornerB: return roundCornerBFab;
+            case TileKind.SplineDefaultStraightBumpDown: return splineDefaultStraightBumpDownFab;
+            case TileKind.SplineDefaultStraight: return splineDefaultStraightFab;
+            case TileKind.RampSide: return rampSideFab;
+            case TileKind.RampHigh: return rampHighFab;
+            case TileKind.SkewLargeCorner: return skewLargeCornerFab;
+            case TileKind.RampLargeSide: return rampLargeSideFab;
+        }
+        return null;
     }
 }

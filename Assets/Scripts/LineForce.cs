@@ -1,88 +1,56 @@
 using UnityEngine;
 
+/// <summary>
+/// Early single-ball prototype of drag-to-shoot. No scene or prefab uses it any more, PlayerController replaced it.
+/// </summary>
 public class LineForce : MonoBehaviour
 {
-    [SerializeField] private LineRenderer lineRenderer; // Visual aiming line
-    private bool isIdle;          // True if object is stationary and ready to be aimed
-    private bool isAiming;        // True if player is currently aiming a shot
-    private new Rigidbody rigidbody;  // Rigidbody component for physics forces
+    [SerializeField] private LineRenderer lineRenderer;
+    [SerializeField] private float stopVelocity = 0.05f;
+    [SerializeField] private float shotPower = 150f;
 
-    [SerializeField] private float stopVelocity = 0.05f;  // Velocity threshold to consider object stopped
-    [SerializeField] private float shotPower = 150f;      // Multiplier force applied when shooting
+    private bool isIdle;
+    private bool isAiming;
+    private new Rigidbody rigidbody;
 
+    /// <summary>
+    /// Caches the rigidbody and hides the aiming line.
+    /// </summary>
     private void Awake()
     {
         rigidbody = GetComponent<Rigidbody>();
         isAiming = false;
-        lineRenderer.enabled = false; // Initially hide aiming line
+        lineRenderer.enabled = false;
     }
 
+    /// <summary>
+    /// Falls back to a LineRenderer on the same object and keeps it hidden.
+    /// </summary>
     private void Start()
     {
-        // Ensure lineRenderer reference is assigned, fallback to component on same object
         if (lineRenderer == null)
         {
             lineRenderer = GetComponent<LineRenderer>();
         }
-        lineRenderer.enabled = false; // Start disabled
+        lineRenderer.enabled = false;
     }
 
+    /// <summary>
+    /// Starts aiming if the ball is at rest.
+    /// </summary>
     private void OnMouseDown()
     {
-        // Allow aiming only if stationary
         if (isIdle)
         {
             isAiming = true;
         }
     }
 
-    private void ProcessAim()
-    {
-        if (!isAiming || !isIdle)
-        {
-            return; // Skip if not aiming or not idle
-        }
-
-        Vector3? worldPoint = CastMouseClickRay();
-
-        if (worldPoint.HasValue)
-        {
-            DrawLine(worldPoint.Value);
-
-            // On left mouse button release, execute shot
-            if (Input.GetMouseButtonUp(0))
-            {
-                Shoot(worldPoint.Value);
-            }
-        }
-        else
-        {
-            lineRenderer.enabled = false; // Hide line if no valid point hit
-        }
-    }
-
-    private void Shoot(Vector3 worldPoint)
-    {
-        isAiming = false;
-        lineRenderer.enabled = false;
-
-        // Only consider horizontal component for direction
-        Vector3 horizontalWorldPoint = new Vector3(worldPoint.x, transform.position.y, worldPoint.z);
-        Vector3 direction = (horizontalWorldPoint - transform.position).normalized;
-
-        // Strength based on distance from object to target point
-        float strength = Vector3.Distance(horizontalWorldPoint, transform.position);
-
-        // Apply force scaled by strength and shot power multipler
-        rigidbody.AddForce(direction * strength * shotPower);
-
-        isIdle = false; // Mark as no longer idle since it's moving now
-    }
-
-    // Physics update, runs fixed timestep
+    /// <summary>
+    /// Stops a slow ball and runs aiming.
+    /// </summary>
     private void FixedUpdate()
     {
-        // If velocity below threshold, stop motion and enable aiming again
         if (rigidbody.linearVelocity.magnitude < stopVelocity)
         {
             Stop();
@@ -91,25 +59,68 @@ public class LineForce : MonoBehaviour
         ProcessAim();
     }
 
+    /// <summary>
+    /// Draws the aiming line to the mouse point and shoots on release.
+    /// </summary>
+    private void ProcessAim()
+    {
+        if (!isAiming || !isIdle) return;
+
+        Vector3? worldPoint = CastMouseClickRay();
+        if (!worldPoint.HasValue)
+        {
+            lineRenderer.enabled = false;
+            return;
+        }
+
+        DrawLine(worldPoint.Value);
+        if (Input.GetMouseButtonUp(0))
+        {
+            Shoot(worldPoint.Value);
+        }
+    }
+
+    /// <summary>
+    /// Pushes the ball toward the point, harder the farther the point is.
+    /// </summary>
+    /// <param name="worldPoint">The aimed point.</param>
+    private void Shoot(Vector3 worldPoint)
+    {
+        isAiming = false;
+        lineRenderer.enabled = false;
+
+        Vector3 horizontalWorldPoint = new Vector3(worldPoint.x, transform.position.y, worldPoint.z);
+        Vector3 direction = (horizontalWorldPoint - transform.position).normalized;
+        float strength = Vector3.Distance(horizontalWorldPoint, transform.position);
+        rigidbody.AddForce(direction * strength * shotPower);
+
+        isIdle = false;
+    }
+
+    /// <summary>
+    /// Stops the ball and allows aiming again.
+    /// </summary>
     private void Stop()
     {
         rigidbody.linearVelocity = Vector3.zero;
         rigidbody.angularVelocity = Vector3.zero;
-        isIdle = true; // Ready for next aim/shoot
+        isIdle = true;
     }
 
+    /// <summary>
+    /// Shows the aiming line from the ball to the point.
+    /// </summary>
+    /// <param name="worldPoint">The aimed point.</param>
     private void DrawLine(Vector3 worldPoint)
     {
-        Vector3[] positions =
-        {
-            transform.position,
-            worldPoint
-        };
-
-        lineRenderer.SetPositions(positions);
+        lineRenderer.SetPositions(new Vector3[] { transform.position, worldPoint });
         lineRenderer.enabled = true;
     }
 
+    /// <summary>
+    /// Where the mouse ray hits the world.
+    /// </summary>
+    /// <returns>The hit point, or null if nothing was hit.</returns>
     private Vector3? CastMouseClickRay()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
